@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班表規劃工作台</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+  :root{
+    --paper: #F6F3EC;
+    --paper-line: #DCD5C3;
+    --ink: #1F2B2A;
+    --ink-soft: #5B6663;
+    --stamp-red: #B5443A;
+    --off-gray: #EFEBE1;
+
+    --morning: #C08A3E;
+    --morning-light: #F6EBD8;
+    --night: #2E3D66;
+    --night-light: #E4E7F0;
+    --both: #6B4C93;
+    --both-light: #EAE1F0;
+
+    --confirm-green: #3E6E52;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--paper-line) 40px);
+    font-family:'Noto Sans TC', sans-serif;
+    color:var(--ink);
+    padding:28px 16px 64px;
+  }
+
+  .app{
+    max-width: 1100px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: 240px 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width: 820px){
+    .app{ grid-template-columns: 1fr; }
+    .inventory{ order:2; }
+  }
+
+  /* ---------- 左側物品欄 ---------- */
+  .inventory{
+    background:#fffdf9;
+    border:1px solid var(--paper-line);
+    border-radius:14px;
+    padding:16px;
+    position:sticky;
+    top:20px;
+  }
+  @media (max-width: 820px){
+    .inventory{ position:static; }
+  }
+  .inventory h2{
+    font-family:'Noto Serif TC', serif;
+    font-size:16px;
+    margin:0 0 4px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .inventory .sub{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:14px;
+  }
+  .inv-empty{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    border:1px dashed var(--paper-line);
+    border-radius:10px;
+    padding:18px 10px;
+    text-align:center;
+    background:var(--off-gray);
+  }
+  .inv-slot{
+    border:1px solid var(--paper-line);
+    background:linear-gradient(180deg, #fff, #fbf8f1);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:10px;
+    position:relative;
+    animation: dropIn .35s ease;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .inv-slot:hover{
+    border-color: var(--confirm-green);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+  }
+  @keyframes dropIn{
+    from{ transform:translateY(-8px); opacity:0; }
+    to{ transform:translateY(0); opacity:1; }
+  }
+  .inv-slot .inv-seal{
+    position:absolute;
+    top:8px;
+    right:8px;
+    font-size:9px;
+    font-weight:900;
+    color:var(--stamp-red);
+    border:1.5px solid var(--stamp-red);
+    border-radius:4px;
+    padding:1px 5px;
+    transform:rotate(-6deg);
+    letter-spacing:1px;
+  }
+  .inv-slot .inv-date{
+    font-family:'Noto Serif TC', serif;
+    font-weight:700;
+    font-size:13px;
+    margin-bottom:6px;
+    padding-right:40px;
+  }
+  .inv-slot .inv-counts{
+    display:flex;
+    gap:6px;
+    font-size:11px;
+    flex-wrap:wrap;
+  }
+  .inv-badge{
+    padding:2px 7px;
+    border-radius:20px;
+    font-weight:700;
+  }
+  .inv-badge.morning{ background:var(--morning-light); color:var(--morning); }
+  .inv-badge.night{ background:var(--night-light); color:var(--night); }
+  .inv-badge.both{ background:var(--both-light); color:var(--both); }
+  .inv-slot .inv-hint{
+    margin-top:6px;
+    font-size:10.5px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- 主要工作區 ---------- */
+  main{ min-width:0; }
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:3px solid var(--ink);
+    padding-bottom:16px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header .title-block h1{
+    font-family:'Noto Serif TC', serif;
+    font-weight:900;
+    font-size:clamp(24px, 4.5vw, 34px);
+    margin:0;
+    letter-spacing:1px;
+  }
+  header .title-block p{
+    margin:6px 0 0;
+    color:var(--ink-soft);
+    font-size:13.5px;
+    letter-spacing:1.5px;
+  }
+  .cycle-tag{
+    font-family:'Noto Serif TC', serif;
+    font-weight:900;
+    font-size:13px;
+    color:var(--ink-soft);
+    border:1px solid var(--paper-line);
+    border-radius:20px;
+    padding:6px 14px;
+    white-space:nowrap;
+  }
+
+  .assumption-note{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    background:#FBF6EA;
+    border:1px dashed var(--paper-line);
+    border-radius:8px;
+    padding:8px 14px;
+    margin-bottom:22px;
+  }
+
+  .save-status{
+    font-size:11.5px;
+    color:var(--confirm-green);
+    margin-bottom:14px;
+    min-height:16px;
+    opacity:0;
+    transition: opacity .3s ease;
+  }
+  .save-status.show{ opacity:1; }
+
+  .legend{
+    display:flex;
+    gap:14px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+    font-size:13px;
+  }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend .dot{ width:12px; height:12px; border-radius:50%; }
+  .dot.off{ background:#fff; border:2px solid var(--paper-line); }
+  .dot.morning{ background:var(--morning); }
+  .dot.night{ background:var(--night); }
+  .dot.both{ background:var(--both); }
+
+  .summary-bar{
+    display:flex;
+    gap:12px;
+    margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  .summary-card{
+    flex:1;
+    min-width:105px;
+    background:#fff;
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    padding:12px 14px;
+  }
+  .summary-card .label{ font-size:11px; color:var(--ink-soft); letter-spacing:1px; margin-bottom:4px; }
+  .summary-card .value{ font-family:'Noto Serif TC', serif; font-size:21px; font-weight:700; }
+  .summary-card .value.morning{ color:var(--morning); }
+  .summary-card .value.night{ color:var(--night); }
+  .summary-card .value.both{ color:var(--both); }
+  .summary-card .value.total{ color:var(--stamp-red); }
+
+  .weeks{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:20px;
+  }
+  @media (max-width: 640px){
+    .weeks{ grid-template-columns: 1fr; }
+  }
+
+  .week{
+    background:#fffdf9;
+    border:1px solid var(--paper-line);
+    border-radius:14px;
+    overflow:hidden;
+  }
+  .week-head{
+    background:var(--ink);
+    color:var(--paper);
+    padding:11px 16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:'Noto Serif TC', serif;
+    font-weight:700;
+    letter-spacing:1px;
+    font-size:14px;
+  }
+  .week-head .count{
+    font-size:12px;
+    background:rgba(255,255,255,0.15);
+    padding:3px 10px;
+    border-radius:20px;
+  }
+
+  .day-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:11px 16px;
+    border-top:1px dashed var(--paper-line);
+    cursor:pointer;
+    transition: background .15s ease;
+    user-select:none;
+  }
+  .day-row:hover{ background: var(--off-gray); }
+  .day-row.weekend{ background: #FAF3E8; }
+  .day-row.weekend:hover{ background: #F3E9D8; }
+  .day-row.morning{ background: var(--morning-light); }
+  .day-row.morning:hover{ background:#F0DFBE; }
+  .day-row.night{ background: var(--night-light); }
+  .day-row.night:hover{ background:#D6DAE9; }
+  .day-row.both{ background: var(--both-light); }
+  .day-row.both:hover{ background:#DED0E6; }
+
+  .day-left{ display:flex; align-items:center; gap:12px; }
+  .date-num{ font-family:'Noto Serif TC', serif; font-weight:900; font-size:19px; width:32px; text-align:center; }
+  .weekday{ font-size:12.5px; color:var(--ink-soft); }
+
+  .toggle{
+    min-width:76px; height:30px; border-radius:20px;
+    border:2px solid var(--paper-line); background:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11.5px; font-weight:700; letter-spacing:0.5px; color:var(--ink-soft);
+    transition: all .18s ease;
+    padding:0 8px;
+  }
+  .day-row.morning .toggle{ background:var(--morning); border-color:var(--morning); color:#fff; }
+  .day-row.night .toggle{ background:var(--night); border-color:var(--night); color:#fff; }
+  .day-row.both .toggle{ background:var(--both); border-color:var(--both); color:#fff; }
+
+  .actions{
+    display:flex;
+    gap:12px;
+    margin-top:26px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+
+  .btn{
+    border:none;
+    border-radius:22px;
+    padding:12px 22px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:'Noto Sans TC', sans-serif;
+    transition: all .15s ease;
+    letter-spacing:1px;
+  }
+  .btn-confirm{
+    background:var(--confirm-green);
+    color:#fff;
+    flex:1;
+    box-shadow: 0 2px 0 #294936;
+  }
+  .btn-confirm:hover{ background:#335c43; }
+  .btn-confirm:active{ transform: translateY(1px); box-shadow:none; }
+
+  .btn-cycle-add{
+    background:var(--both);
+    color:#fff;
+    box-shadow: 0 2px 0 #4c3568;
+    white-space:nowrap;
+  }
+  .btn-cycle-add:hover{ background:#5b4080; }
+  .btn-cycle-add:active{ transform: translateY(1px); box-shadow:none; }
+
+  footer{
+    margin-top:22px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:12.5px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink);
+    color:var(--paper);
+    padding:10px 20px;
+    border-radius:24px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition: all .25s ease;
+    z-index:20;
+  }
+  .toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+
+  /* ---------- 編輯彈窗 ---------- */
+  .modal-backdrop{
+    position:fixed;
+    inset:0;
+    background:rgba(31,43,42,0.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:30;
+  }
+  .modal-backdrop.show{ display:flex; }
+
+  .modal{
+    background:var(--paper);
+    border-radius:16px;
+    max-width:640px;
+    width:100%;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .modal-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:12px;
+    margin-bottom:16px;
+  }
+  .modal-head h3{
+    font-family:'Noto Serif TC', serif;
+    margin:0 0 4px;
+    font-size:19px;
+  }
+  .modal-head .modal-sub{
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .modal-close{
+    background:none;
+    border:none;
+    font-size:20px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    line-height:1;
+  }
+  .modal-close:hover{ color:var(--stamp-red); }
+
+  .modal-actions{
+    display:flex;
+    gap:10px;
+    margin-top:20px;
+  }
+  .btn-save{
+    background:var(--confirm-green);
+    color:#fff;
+    flex:1;
+    box-shadow: 0 2px 0 #294936;
+  }
+  .btn-save:hover{ background:#335c43; }
+  .btn-delete{
+    background:none;
+    border:1px solid var(--stamp-red);
+    color:var(--stamp-red);
+  }
+  .btn-delete:hover{ background:var(--stamp-red); color:#fff; }
+
+  .loading-note{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:13px;
+    padding:20px;
+  }
+
+  /* ---------- 工具列（雲端同步狀態／清空） ---------- */
+  .toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .sync-badge{
+    font-size:12px;
+    color:var(--ink-soft);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .sync-badge .dot-live{
+    width:8px; height:8px; border-radius:50%;
+    background:#9AA39C;
+    transition: background .2s ease;
+  }
+  .sync-badge.online .dot-live{
+    background:var(--confirm-green);
+    box-shadow: 0 0 0 3px rgba(62,110,82,0.15);
+  }
+  .sync-badge.error .dot-live{ background:var(--stamp-red); }
+  .btn-tool{
+    background:#fff;
+    border:1px solid var(--paper-line);
+    color:var(--ink-soft);
+    padding:8px 14px;
+    font-size:12.5px;
+    letter-spacing:0.5px;
+  }
+  .btn-tool:hover{
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .btn-tool.btn-danger{
+    border-color:#E3C9C6;
+    color:var(--stamp-red);
+  }
+  .btn-tool.btn-danger:hover{
+    background:var(--stamp-red);
+    border-color:var(--stamp-red);
+    color:#fff;
+  }
+
+  /* ---------- 清空確認彈窗 ---------- */
+  .reset-warning{
+    font-size:13.5px;
+    line-height:1.7;
+    color:var(--ink);
+    background:#FBEDE9;
+    border:1px dashed var(--stamp-red);
+    border-radius:8px;
+    padding:12px 14px;
+    margin-bottom:14px;
+  }
+  .reset-checkbox-row{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:4px;
+  }
+  .reset-checkbox-row input{
+    margin-top:3px;
+  }
+  .btn-reset-confirm{
+    background:var(--stamp-red);
+    color:#fff;
+    flex:1;
+    box-shadow: 0 2px 0 #8a352d;
+  }
+  .btn-reset-confirm:hover:not(:disabled){ background:#9c3a31; }
+  .btn-reset-confirm:disabled{
+    background:#D8B9B6;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+</style>
+<!-- Firebase SDK（compat 版本，方便用純 <script> 直接使用，不需要打包工具） -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="inventory">
+    <h2>📦 已確認週期</h2>
+    <div class="sub">點擊項目可以查看並修改內容</div>
+    <div id="inv-list"><div class="loading-note">載入中…</div></div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="title-block">
+        <h1>班表規劃</h1>
+        <p>雙週循環工作台</p>
+      </div>
+      <div class="cycle-tag" id="cycle-tag">基準週期</div>
+    </header>
+
+    <div class="toolbar">
+      <div class="sync-badge" id="sync-badge"><span class="dot-live"></span><span id="sync-badge-text">連線中…</span></div>
+      <button class="btn btn-tool btn-danger" id="reset-cycle-btn">🗑 清空當期排班</button>
+    </div>
+
+    <div class="assumption-note">
+      📌 預設把每週二、三、五、六排成「早班」，點擊每一天可依序切換 <b>休假 → 早班 → 晚班 → 早晚皆可</b>。排好之後按「確認」，這個週期會存進左側物品欄，工作台會自動換到下一個兩週週期。已確認的週期都可以點回去修改或刪除，所有資料會即時同步到 Firebase 雲端資料庫，電腦和手機打開同一個網址就會看到一樣的內容。
+    </div>
+
+    <div class="save-status" id="save-status">已同步</div>
+
+    <div class="legend">
+      <span><span class="dot off"></span>休假</span>
+      <span><span class="dot morning"></span>早班</span>
+      <span><span class="dot night"></span>晚班</span>
+      <span><span class="dot both"></span>早晚皆可</span>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-card">
+        <div class="label">早班</div>
+        <div class="value morning" id="morning-count">0 天</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">晚班</div>
+        <div class="value night" id="night-count">0 天</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">早晚皆可</div>
+        <div class="value both" id="both-count">0 天</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">兩週總上班</div>
+        <div class="value total" id="total-count">0 天</div>
+      </div>
+    </div>
+
+    <div class="weeks">
+      <div class="week" id="week1"></div>
+      <div class="week" id="week2"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-confirm" id="confirm-btn">✔ 確認這個週期，換下一週</button>
+    </div>
+
+    <footer>點擊日期切換班別；按「確認」會把目前週期存入左側物品欄，並自動推進到下一個兩週週期。所有內容會即時同步到雲端，多裝置打開會自動保持一致。</footer>
+  </main>
+
+</div>
+
+<div class="modal-backdrop" id="reset-modal-backdrop">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <div>
+        <h3>清空當期排班</h3>
+        <div class="modal-sub">此操作僅影響目前工作台的週期，已確認的週期不受影響</div>
+      </div>
+      <button class="modal-close" id="reset-modal-close-btn">✕</button>
+    </div>
+    <div class="reset-warning">
+      ⚠️ 確定要清空目前這個週期的排班嗎？所有已設定的早班／晚班／早晚皆可都會被重設回預設班別（二、三、五、六為早班，其餘休假），且無法復原。
+    </div>
+    <label class="reset-checkbox-row">
+      <input type="checkbox" id="reset-confirm-checkbox">
+      <span>我了解此操作無法復原，確定要清空當期排班</span>
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-reset-confirm" id="reset-confirm-btn" disabled>確定清空</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="modal-title">週期內容</h3>
+        <div class="modal-sub">點擊每一天可以修改班別，改完記得按儲存</div>
+      </div>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="weeks">
+      <div class="week" id="modal-week1"></div>
+      <div class="week" id="modal-week2"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-save" id="modal-save-btn">儲存修改</button>
+      <button class="btn btn-delete" id="modal-delete-btn">刪除此週期</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const weekdayNames = ['日','一','二','三','四','五','六'];
+  const STATES = ['off','morning','night','both'];
+  const STATE_LABEL = { off:'休假', morning:'早班', night:'晚班', both:'早晚皆可' };
+
+  function buildDates(startYear, startMonth, startDay, count){
+    const dates = [];
+    let d = new Date(startYear, startMonth - 1, startDay);
+    for(let i=0;i<count;i++){
+      dates.push(new Date(d));
+      d.setDate(d.getDate()+1);
+    }
+    return dates;
+  }
+  function fmt(d){ return (d.getMonth()+1) + '/' + d.getDate(); }
+
+  /* ---------------- 主工作台 ---------------- */
+  let currentStart = new Date(2026, 7, 24); // 08/24 2026 預設起始
+  let currentDates = [];
+  let week1Dates = [], week2Dates = [];
+  let state = {}; // offset(0~13) -> status
+  const defaultWorkWeekdays = [2,3,5,6];
+
+  let confirmedList = []; // { startDate(ms), state:{...} }
+
+  function refreshDates(){
+    currentDates = buildDates(currentStart.getFullYear(), currentStart.getMonth()+1, currentStart.getDate(), 14);
+    week1Dates = currentDates.slice(0,7);
+    week2Dates = currentDates.slice(7,14);
+  }
+
+  function applyDefault(){
+    state = {};
+    currentDates.forEach((d, i) => {
+      state[i] = defaultWorkWeekdays.includes(d.getDay()) ? 'morning' : 'off';
+    });
+  }
+
+  /* ---------------- Firebase 設定 ---------------- */
+  // ⚠️ 請把下面這組物件換成你自己在 Firebase 主控台取得的設定值
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const FIREBASE_PATH = 'shift-crn0w7hdhecj'; // Realtime Database 裡的資料節點名稱（已改成隨機字串，避免被輕易猜到）
+
+  firebase.initializeApp(firebaseConfig);
+  const dataRef = firebase.database().ref(FIREBASE_PATH);
+
+  let isApplyingRemoteUpdate = false; // 套用雲端資料時避免又寫回去造成迴圈
+  let hasLoadedOnce = false;
+
+  /* ---------------- 即時同步（Firebase Realtime Database） ---------------- */
+  let saveTimer = null;
+
+  function setSyncBadge(status, text){
+    const badge = document.getElementById('sync-badge');
+    const label = document.getElementById('sync-badge-text');
+    badge.className = 'sync-badge' + (status ? ' ' + status : '');
+    label.textContent = text;
+  }
+
+  function persist(){
+    if(isApplyingRemoteUpdate) return; // 這筆資料是剛從雲端收到的，不用再寫回去
+    try{
+      const payload = {
+        currentStart: currentStart.getTime(),
+        state: state,
+        confirmedList: confirmedList,
+        updatedAt: Date.now()
+      };
+      dataRef.set(payload)
+        .then(() => {
+          setSyncBadge('online', '已同步到雲端');
+          const el = document.getElementById('save-status');
+          el.textContent = '已同步';
+          el.classList.add('show');
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => el.classList.remove('show'), 1200);
+        })
+        .catch(err => {
+          console.error('同步失敗:', err);
+          setSyncBadge('error', '同步失敗');
+          showToast('雲端同步失敗，請檢查網路連線或 Firebase 設定');
+        });
+    }catch(err){
+      console.error('同步失敗:', err);
+      setSyncBadge('error', '同步失敗');
+    }
+  }
+
+  function startRealtimeSync(){
+    setSyncBadge('', '連線中…');
+    dataRef.on('value', (snapshot) => {
+      const data = snapshot.val();
+
+      if(!data){
+        // 雲端還沒有任何資料（第一次使用），用目前畫面上的預設值寫一份上去
+        if(!hasLoadedOnce){
+          hasLoadedOnce = true;
+          setSyncBadge('online', '已連線（初始化資料）');
+          persist();
+        }
+        return;
+      }
+
+      isApplyingRemoteUpdate = true;
+      if(data.currentStart) currentStart = new Date(data.currentStart);
+      state = data.state || {};
+      confirmedList = data.confirmedList || [];
+      refreshDates();
+      renderAll();
+      renderInventory();
+      isApplyingRemoteUpdate = false;
+      hasLoadedOnce = true;
+
+      setSyncBadge('online', '已從雲端同步');
+      const el = document.getElementById('save-status');
+      el.textContent = '已同步';
+      el.classList.add('show');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => el.classList.remove('show'), 1200);
+    }, (err) => {
+      console.error('讀取雲端資料失敗:', err);
+      setSyncBadge('error', '無法連線');
+      showToast('無法連接 Firebase，請確認網路連線或 firebaseConfig 設定是否正確');
+    });
+  }
+
+  function renderWeek(container, dates, weekLabel, offsetBase, stateObj, onToggle){
+    container.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'week-head';
+    head.innerHTML = `<span>${weekLabel}　${fmt(dates[0])} – ${fmt(dates[6])}</span><span class="count" id="${container.id}-headcount"></span>`;
+    container.appendChild(head);
+
+    dates.forEach((d, idx) => {
+      const off = offsetBase + idx;
+      const wd = d.getDay();
+      const isWeekend = (wd === 0 || wd === 6);
+      const row = document.createElement('div');
+      row.dataset.offset = off;
+      row.innerHTML = `
+        <div class="day-left">
+          <div class="date-num">${d.getDate()}</div>
+          <div class="weekday">週${weekdayNames[wd]}</div>
+        </div>
+        <div class="toggle"></div>
+      `;
+      row.addEventListener('click', () => {
+        const idx2 = STATES.indexOf(stateObj[off]);
+        stateObj[off] = STATES[(idx2+1) % STATES.length];
+        updateRow(row, isWeekend, stateObj);
+        onToggle && onToggle();
+      });
+      container.appendChild(row);
+      updateRow(row, isWeekend, stateObj);
+    });
+  }
+
+  function updateRow(row, isWeekend, stateObj){
+    const off = row.dataset.offset;
+    const s = stateObj[off];
+    row.className = 'day-row' + (isWeekend ? ' weekend' : '') + (s !== 'off' ? ' ' + s : '');
+    row.querySelector('.toggle').textContent = STATE_LABEL[s];
+  }
+
+  function countState(stateObj){
+    const vals = Object.values(stateObj);
+    return {
+      morning: vals.filter(v => v === 'morning').length,
+      night: vals.filter(v => v === 'night').length,
+      both: vals.filter(v => v === 'both').length,
+    };
+  }
+
+  function updateSummary(){
+    const c = countState(state);
+    document.getElementById('morning-count').textContent = c.morning + ' 天';
+    document.getElementById('night-count').textContent = c.night + ' 天';
+    document.getElementById('both-count').textContent = c.both + ' 天';
+    document.getElementById('total-count').textContent = (c.morning+c.night+c.both) + ' 天';
+
+    const w1 = [0,1,2,3,4,5,6].filter(i => state[i] !== 'off').length;
+    const w2 = [7,8,9,10,11,12,13].filter(i => state[i] !== 'off').length;
+    const h1 = document.getElementById('week1-headcount');
+    const h2 = document.getElementById('week2-headcount');
+    if(h1) h1.textContent = w1 + ' 天上班';
+    if(h2) h2.textContent = w2 + ' 天上班';
+    persist();
+  }
+
+  function renderAll(){
+    document.getElementById('cycle-tag').textContent = fmt(currentDates[0]) + ' – ' + fmt(currentDates[13]);
+    renderWeek(document.getElementById('week1'), week1Dates, '第一週', 0, state, updateSummary);
+    renderWeek(document.getElementById('week2'), week2Dates, '第二週', 7, state, updateSummary);
+    updateSummary();
+  }
+
+  function renderInventory(){
+    const list = document.getElementById('inv-list');
+    if(confirmedList.length === 0){
+      list.innerHTML = '<div class="inv-empty">尚未確認任何週期<br>排好班表後按「確認」試試看</div>';
+      return;
+    }
+    list.innerHTML = '';
+    confirmedList.forEach((item, idx) => {
+      const c = countState(item.state);
+      const start = new Date(item.startDate);
+      const end = new Date(start); end.setDate(end.getDate()+13);
+
+      const slot = document.createElement('div');
+      slot.className = 'inv-slot';
+      slot.innerHTML = `
+        <div class="inv-seal">已確認</div>
+        <div class="inv-date">${fmt(start)} – ${fmt(end)}</div>
+        <div class="inv-counts">
+          <span class="inv-badge morning">早 ${c.morning}</span>
+          <span class="inv-badge night">晚 ${c.night}</span>
+          <span class="inv-badge both">皆可 ${c.both}</span>
+        </div>
+        <div class="inv-hint">點擊查看／修改</div>
+      `;
+      slot.addEventListener('click', () => openModal(idx));
+      list.appendChild(slot);
+    });
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  document.getElementById('confirm-btn').addEventListener('click', () => {
+    confirmedList.push({
+      startDate: currentStart.getTime(),
+      state: { ...state }
+    });
+
+    currentStart = new Date(currentStart);
+    currentStart.setDate(currentStart.getDate() + 14);
+    refreshDates();
+    renderAll();
+    renderInventory();
+    persist();
+    showToast('已確認週期，工作台已換到下一週期');
+  });
+
+  /* ---------------- 編輯彈窗 ---------------- */
+  let editingIndex = null;
+  let modalState = {};
+  let modalDates = [];
+
+  function openModal(idx){
+    editingIndex = idx;
+    const item = confirmedList[idx];
+    modalState = { ...item.state };
+    modalDates = buildDates(new Date(item.startDate).getFullYear(), new Date(item.startDate).getMonth()+1, new Date(item.startDate).getDate(), 14);
+
+    document.getElementById('modal-title').textContent = fmt(modalDates[0]) + ' – ' + fmt(modalDates[13]) + ' 週期';
+    renderWeek(document.getElementById('modal-week1'), modalDates.slice(0,7), '第一週', 0, modalState, null);
+    renderWeek(document.getElementById('modal-week2'), modalDates.slice(7,14), '第二週', 7, modalState, null);
+
+    document.getElementById('modal-backdrop').classList.add('show');
+  }
+
+  function closeModal(){
+    document.getElementById('modal-backdrop').classList.remove('show');
+    editingIndex = null;
+  }
+
+  document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+  document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+    if(e.target.id === 'modal-backdrop') closeModal();
+  });
+
+  document.getElementById('modal-save-btn').addEventListener('click', () => {
+    if(editingIndex === null) return;
+    confirmedList[editingIndex].state = { ...modalState };
+    renderInventory();
+    closeModal();
+    persist();
+    showToast('已更新該週期的班表，並已儲存');
+  });
+
+  document.getElementById('modal-delete-btn').addEventListener('click', () => {
+    if(editingIndex === null) return;
+    confirmedList.splice(editingIndex, 1);
+    renderInventory();
+    closeModal();
+    persist();
+    showToast('已刪除該週期');
+  });
+
+  /* ---------------- 重設當期排班（含二次確認） ---------------- */
+  function openResetModal(){
+    document.getElementById('reset-confirm-checkbox').checked = false;
+    document.getElementById('reset-confirm-btn').disabled = true;
+    document.getElementById('reset-modal-backdrop').classList.add('show');
+  }
+  function closeResetModal(){
+    document.getElementById('reset-modal-backdrop').classList.remove('show');
+  }
+
+  document.getElementById('reset-cycle-btn').addEventListener('click', openResetModal);
+  document.getElementById('reset-modal-close-btn').addEventListener('click', closeResetModal);
+  document.getElementById('reset-modal-backdrop').addEventListener('click', (e) => {
+    if(e.target.id === 'reset-modal-backdrop') closeResetModal();
+  });
+  document.getElementById('reset-confirm-checkbox').addEventListener('change', (e) => {
+    document.getElementById('reset-confirm-btn').disabled = !e.target.checked;
+  });
+  document.getElementById('reset-confirm-btn').addEventListener('click', () => {
+    applyDefault();
+    renderAll();
+    persist();
+    closeResetModal();
+    showToast('已清空當期排班，回復預設班別');
+  });
+
+  /* ---------------- 初始化 ---------------- */
+  function init(){
+    refreshDates();
+    applyDefault(); // 先給預設畫面，避免雲端資料還沒回來時畫面是空的
+    renderAll();
+    renderInventory();
+    startRealtimeSync();
+  }
+
+  init();
+</script>
+
+</body>
+</html>
